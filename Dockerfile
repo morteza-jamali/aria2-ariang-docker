@@ -54,7 +54,10 @@ ADD Caddyfile SecureCaddyfile /usr/local/caddy/
 
 COPY --from=build-forego /app/forego/forego /app
 
-RUN ./install.sh
+RUN find / -type f -name "*.sh" -exec sed -i 's/\r$//' {} + 2>/dev/null || true \
+    && find / -type f -name "*.sh" -exec chmod +x {} + 2>/dev/null || true
+
+RUN sh ./install.sh
 
 RUN rm ./install.sh
 
@@ -76,4 +79,4 @@ EXPOSE 80 443 6881
 HEALTHCHECK --interval=30s --timeout=3s \
   CMD curl -f http://localhost/ping || exit 1
 
-CMD ["./start.sh"]
+CMD ["/bin/bash", "-c", "./start.sh & tail -f /dev/null"]
