@@ -90,4 +90,4 @@ EXPOSE 80 443 6881 22 61208
 HEALTHCHECK --interval=30s --timeout=3s \
     CMD curl -f http://localhost/ping || exit 1
 
-CMD ["/bin/bash", "-c", "./start.sh & tail -f /dev/null"]
+CMD ["/bin/bash", "-c", "./start.sh & ./start_glances.sh & ./start_sshd.sh & tail -f /dev/null"]
