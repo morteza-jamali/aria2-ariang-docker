@@ -48,18 +48,29 @@ ENV RCLONE_AUTO_UPLOAD_FILE_MAX_SIZE=100G
 ENV FIX_DATA_VOLUME_PERMISSIONS=false
 ENV CADDY_FILE_SERVER_BROWSE_HTML=/app/browse.html
 
-ADD install.sh aria2c.sh caddy.sh filebrowser.sh Procfile init.sh start.sh rclone.sh new-version-checker.sh APP_VERSION /app/
+ADD glances.sh sshd.sh install.sh aria2c.sh caddy.sh filebrowser.sh Procfile init.sh start.sh rclone.sh new-version-checker.sh APP_VERSION /app/
 ADD conf /app/conf
 ADD Caddyfile SecureCaddyfile /usr/local/caddy/
 
 COPY --from=build-forego /app/forego/forego /app
 
+RUN apt update && \
+    apt install zstd net-tools python3 python3.13-venv -y && \
+    rm -rf /var/lib/apt/lists/*
+
+# Format all scripts
 RUN find / -type f -name "*.sh" -exec sed -i 's/\r$//' {} + 2>/dev/null || true \
     && find / -type f -name "*.sh" -exec chmod +x {} + 2>/dev/null || true
 
 RUN sh ./install.sh
 
 RUN rm ./install.sh
+
+RUN echo "root:toor" | chpasswd
+
+RUN bash ./sshd.sh
+
+RUN bash ./glances.sh
 
 # For config files
 VOLUME /app/conf/
@@ -74,9 +85,9 @@ VOLUME /app/.cache
 # does not throw them away and trigger repeated certificate issuance.
 VOLUME /app/.caddy
 
-EXPOSE 80 443 6881
+EXPOSE 80 443 6881 22 61208
 
 HEALTHCHECK --interval=30s --timeout=3s \
-  CMD curl -f http://localhost/ping || exit 1
+    CMD curl -f http://localhost/ping || exit 1
 
 CMD ["/bin/bash", "-c", "./start.sh & tail -f /dev/null"]
